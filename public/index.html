@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AntiGravity | Risk Analysis Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+    <div class="background-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <main class="app-container">
+        <header class="main-header">
+            <div class="logo">
+                <span class="logo-icon">▲</span>
+                <h1>AntiGravity<span>Analyst</span></h1>
+            </div>
+            <div class="header-actions">
+                <div class="search-bar">
+                    <input type="text" id="shareCodeInput" placeholder="Share Code (e.g., JP9RN2)" maxlength="10">
+                    <button id="analyzeBtn">Analyze</button>
+                </div>
+                <button id="settingsBtn" class="icon-btn" title="Analysis Settings">⚙️</button>
+            </div>
+        </header>
+
+        <!-- Settings Sidebar -->
+        <aside id="settingsPanel" class="settings-panel hidden">
+            <div class="panel-header">
+                <h3>Analysis Settings</h3>
+                <button id="closeSettings" class="close-btn">×</button>
+            </div>
+            <div class="settings-group">
+                <label>Minimum Odds</label>
+                <input type="range" id="minOdds" min="1.01" max="2.00" step="0.05" value="1.15">
+                <span id="minOddsVal">1.15</span>
+            </div>
+            <div class="settings-group">
+                <label>Risk Tolerance</label>
+                <select id="maxRiskLevel">
+                    <option value="low">Low Only</option>
+                    <option value="medium" selected>Low & Medium</option>
+                    <option value="high">Allow All (High Risk)</option>
+                </select>
+            </div>
+            <div class="settings-group">
+                <label>Focus Market</label>
+                <select id="marketFilter">
+                    <option value="all">All Markets</option>
+                    <option value="goals">Goals Only</option>
+                    <option value="halves">Half/Full Time</option>
+                </select>
+            </div>
+        </aside>
+
+        <section id="welcomeScreen" class="welcome-screen">
+            <div class="hero-content">
+                <h2>Intelligence for Pro Bettors</h2>
+                <p>Gemini 2.5 Flash analyzes your betslips for value gaps and suspicious market patterns.</p>
+            </div>
+        </section>
+
+        <section id="resultsScreen" class="results-screen hidden">
+            <div class="dashboard-grid layout-v3">
+                <!-- ROW 1: FULL WIDTH DETAILED REPORT -->
+                <div class="card report-card full-row">
+                    <div class="card-header">
+                        <h3>Detailed AI Analysis Report</h3>
+                        <span class="model-badge">Gemini 2.5 Flash</span>
+                    </div>
+                    <div id="riskReportContent" class="markdown-content">
+                        <!-- Content injected here -->
+                    </div>
+                </div>
+
+                <!-- ROW 2: 50% SUMMARY (LEFT) & 50% TABBED PICKS (RIGHT) -->
+                
+                <!-- Left: Analysis Summary -->
+                <div class="card summary-card half-row">
+                    <h3>Analysis Summary</h3>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <span class="stat-label">Share Code</span>
+                            <span id="resShareCode" class="stat-value">-</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Total Matches</span>
+                            <span id="resMatchCount" class="stat-value">-</span>
+                        </div>
+                    </div>
+
+                    <!-- Nested Risk Assessment -->
+                    <div class="nested-section">
+                        <h4>Risk Assessment</h4>
+                        <div id="riskLevelContainer" class="risk-meter">
+                            <div class="meter-track">
+                                <div id="riskMeterFill" class="meter-fill"></div>
+                            </div>
+                            <div class="meter-labels">
+                                <span>Low</span>
+                                <span>Med</span>
+                                <span>High</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Nested Match Breakdown -->
+                    <div class="nested-section">
+                        <h4>Match Breakdown</h4>
+                        <div class="table-container mini-table">
+                            <table id="matchesTable">
+                                <thead>
+                                    <tr>
+                                        <th>Match</th>
+                                        <th>Pick</th>
+                                        <th>Odds</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="matchesBody">
+                                    <!-- Content injected here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Tabbed Picks Area -->
+                <div class="card tabs-card half-row">
+                    <div class="tabs-header">
+                        <button class="tab-btn active" data-tab="local-picks">AI Recommendations</button>
+                        <button class="tab-btn" data-tab="global-picks">Top AI Picks of Day</button>
+                    </div>
+
+                    <div class="tabs-content">
+                        <!-- Content 1: Local Recommendations -->
+                        <div id="local-picks" class="tab-pane active">
+                            <div id="aiSuggestion" class="suggestion-list">
+                                Loading picks...
+                            </div>
+                        </div>
+
+                        <!-- Content 2: Global Picks -->
+                        <div id="global-picks" class="tab-pane">
+                            <div class="card-header mini-header">
+                                <button id="refreshGlobalPicks" class="text-btn">Refresh Global List</button>
+                            </div>
+                            <div id="globalPicksContainer" class="global-picks-grid">
+                                <p class="empty-state">Loading latest picks...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="loader" class="loader-overlay hidden">
+        <div class="spinner"></div>
+        <p>Consulting Gemini 2.5 Flash...</p>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
