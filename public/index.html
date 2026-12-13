@@ -1,15 +1,20 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AntiGravity | Risk Analysis Dashboard</title>
+    <title>AI-SportBet Analyst | Intelligence Dashboard</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="ui.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;600;800&display=swap"
+        rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 </head>
+
 <body>
     <div class="background-blobs">
         <div class="blob blob-1"></div>
@@ -19,18 +24,156 @@
 
     <main class="app-container">
         <header class="main-header">
-            <div class="logo">
-                <span class="logo-icon">▲</span>
-                <h1>AntiGravity<span>Analyst</span></h1>
+            <div class="logo" style="cursor: pointer;" onclick="showView('home')">
+                <span class="logo-icon">🎯</span>
+                <h1>AI-SportBet <span>Analyst</span></h1>
             </div>
             <div class="header-actions">
                 <div class="search-bar">
-                    <input type="text" id="shareCodeInput" placeholder="Share Code (e.g., JP9RN2)" maxlength="10">
+                    <input type="search" id="targetAnalysisCode" name="query" placeholder="Share Code (e.g., JP9RN2)" maxlength="10" autocomplete="off" spellcheck="false">
                     <button id="analyzeBtn">Analyze</button>
+                </div>
+                <div class="user-actions">
+                    <button id="authBtn" class="text-btn">Login / Sign Up</button>
+                    <div id="userProfile" class="user-profile hidden">
+                        <span id="currentUserIdentity" class="user-email"></span>
+                        <button id="logoutBtn" class="text-btn">Logout</button>
+                    </div>
                 </div>
                 <button id="settingsBtn" class="icon-btn" title="Analysis Settings">⚙️</button>
             </div>
         </header>
+
+        <nav class="secondary-nav">
+            <div class="nav-links">
+                <a href="#" class="nav-link active" onclick="showView('home')">Analyze</a>
+                <a href="#" class="nav-link" onclick="showView('targets')">🎯 Targets</a>
+                <a href="#" class="nav-link" onclick="showView('picks')">Top AI Picks</a>
+                <a href="#" class="nav-link" onclick="showView('today')">Games</a>
+                <a href="#" class="nav-link" onclick="showView('generator')">Slips</a>
+                <a href="#" class="nav-link hidden-logged-out" onclick="showView('history')">Analyze History</a>
+                <a href="#" class="nav-link hidden-admin hidden" onclick="showView('admin')">⚙️ Admin</a>
+            </div>
+            <div id="navIdentity" class="nav-identity hidden">
+                <span class="user-tag">User: <span id="navFirstName">-</span></span>
+            </div>
+        </nav>
+
+        <!-- Auth Modals -->
+        <div id="authModal" class="modal-overlay hidden">
+            <div class="modal-card auth-card">
+                <div id="loginView">
+                    <h3>Welcome Back</h3>
+                    <div class="input-group">
+                        <label>Email</label>
+                        <input type="email" id="loginEmail" placeholder="email@example.com">
+                    </div>
+                    <div class="input-group">
+                        <label>Password</label>
+                        <input type="password" id="loginPassword" placeholder="••••••••">
+                    </div>
+                    <p id="loginHint" class="auth-hint hidden"></p>
+                    <button id="doLoginBtn" class="primary-btn">Sign In</button>
+                    <p class="toggle-auth">Don't have an account? <a href="#" id="toRegister">Create one</a></p>
+                </div>
+
+                <div id="registerView" class="hidden">
+                    <h3>Create Intelligence Account</h3>
+                    <div class="form-grid">
+                        <div class="input-group">
+                            <label>First Name</label>
+                            <input type="text" id="registerFirstName" placeholder="First Name" required>
+                        </div>
+                        <div class="input-group">
+                            <label>Last Name</label>
+                            <input type="text" id="registerLastName" placeholder="Last Name" required>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label>Gender</label>
+                        <select id="registerGender" required>
+                            <option value="">Select Gender</option>
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Email</label>
+                        <input type="email" id="registerEmail" placeholder="email@example.com">
+                    </div>
+                    <div class="input-group">
+                        <label>Password</label>
+                        <input type="password" id="registerPassword" placeholder="••••••••">
+                        <small id="passwordHint" class="field-hint">At least 8 characters with a letter and a number.</small>
+                    </div>
+                    <p id="registerHint" class="auth-hint hidden"></p>
+                    <button id="doRegisterBtn" class="primary-btn">Sign Up</button>
+                    <p class="toggle-auth">Already have an account? <a href="#" id="toLogin">Sign in</a></p>
+                </div>
+
+                <div id="verifyView" class="hidden">
+                    <h3>Verify Email</h3>
+                    <p>Enter the 6-digit code sent to your email.</p>
+                    <div class="input-group">
+                        <input type="text" id="verifyCode" placeholder="000000" maxlength="6" class="code-input" autocomplete="one-time-code" inputmode="numeric">
+                    </div>
+                    <button id="doVerifyBtn" class="primary-btn">Verify Account</button>
+                    <p class="auth-switch">Didn't get the code? <a href="#" id="resendCodeBtn">Resend</a></p>
+                </div>
+                <!-- STATUS MODAL (Professional replacement for alerts) -->
+                <div id="statusModal" class="modal-overlay hidden">
+                    <div class="modal-card status-card">
+                        <div id="statusIcon" class="status-icon"></div>
+                        <h3 id="statusTitle">Status Title</h3>
+                        <p id="statusMessage">Status message goes here.</p>
+                        <button class="primary-btn" onclick="closeStatusModal()">Dismiss</button>
+                    </div>
+                </div>
+
+                <button class="modal-close" onclick="closeAuthModal()">×</button>
+            </div>
+        </div>
+
+        <!-- Slip detail modal -->
+        <div id="slipModal" class="modal-overlay hidden">
+            <div class="modal-card slip-modal">
+                <button class="modal-close" onclick="closeSlipModal()">×</button>
+                <div class="slip-modal-head">
+                    <div>
+                        <h3 id="slipModalName">Slip</h3>
+                        <p id="slipModalDesc" class="muted"></p>
+                    </div>
+                    <div class="slip-modal-stats">
+                        <div><span class="stat-label">Total odds</span><span id="slipModalOdds" class="stat-value accent">-</span></div>
+                        <div><span class="stat-label">Win chance</span><span id="slipModalProb" class="stat-value">-</span></div>
+                        <div><span class="stat-label">Legs</span><span id="slipModalLegs" class="stat-value">-</span></div>
+                    </div>
+                </div>
+                <div id="slipModalLegList" class="slip-leg-list"></div>
+                <div class="scout-actions">
+                    <button id="slipModalBookBtn" class="book-btn bulk-btn">Book This Slip on SportyBet</button>
+                    <button class="text-btn" onclick="closeSlipModal()">Close</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Booking Success Modal -->
+        <div id="bookingModal" class="modal-overlay hidden">
+            <div class="modal-card success-card">
+                <div class="success-icon">✅</div>
+                <h3>Booking Successful!</h3>
+                <p>Your share code has been generated.</p>
+                <div class="booking-result">
+                    <span id="bookingCode" class="booking-code">------</span>
+                    <button id="copyCodeBtn" class="icon-btn" title="Copy Code">📋</button>
+                </div>
+                <p id="bookingWarning" class="booking-warning hidden"></p>
+                <button id="viewOnSportyBtn" class="book-btn">View on SportyBet</button>
+                <button class="text-btn" onclick="closeBookingModal()">Close</button>
+            </div>
+        </div>
+        </div>
 
         <!-- Settings Sidebar -->
         <aside id="settingsPanel" class="settings-panel hidden">
@@ -39,9 +182,12 @@
                 <button id="closeSettings" class="close-btn">×</button>
             </div>
             <div class="settings-group">
-                <label>Minimum Odds</label>
-                <input type="range" id="minOdds" min="1.01" max="2.00" step="0.05" value="1.15">
-                <span id="minOddsVal">1.15</span>
+                <label>Min Odds: <span id="minOddsVal">1.50</span></label>
+                <input type="range" id="minOdds" min="1.1" max="5.0" step="0.1" value="1.5">
+            </div>
+            <div class="settings-group">
+                <label>Min Confidence (%): <span id="minConfidenceVal">70</span>%</label>
+                <input type="range" id="minConfidence" min="50" max="95" step="5" value="70">
             </div>
             <div class="settings-group">
                 <label>Risk Tolerance</label>
@@ -63,29 +209,70 @@
 
         <section id="welcomeScreen" class="welcome-screen">
             <div class="hero-content">
-                <h2>Intelligence for Pro Bettors</h2>
-                <p>Gemini 2.5 Flash analyzes your betslips for value gaps and suspicious market patterns.</p>
+                <h2>Every SportyBet game, every market, one place.</h2>
+                <p>Fixtures and odds are saved locally and refreshed when you choose. Claude scouts the slate for value, and the slip builder turns it into bets with honest win probabilities.</p>
+            </div>
+            <div class="update-bar">
+                <span id="homeDataStatus" class="muted">Checking stored data…</span>
+                <button id="homeUpdateBtn" class="primary-btn mini-btn">⟳ Update Data</button>
+            </div>
+            <div class="overview-grid" id="overviewGrid">
+                <div class="overview-card skeleton"></div><div class="overview-card skeleton"></div><div class="overview-card skeleton"></div><div class="overview-card skeleton"></div>
+            </div>
+            <div class="quick-actions">
+                <button class="action-tile" onclick="showView('today')"><span class="tile-icon">📅</span><span class="tile-title">Browse Games</span><span class="tile-sub">Every fixture and market, today to two weeks ahead</span></button>
+                <button class="action-tile" onclick="showView('today'); setTimeout(() => document.getElementById('scanTodayBtn')?.click(), 400)"><span class="tile-icon">🤖</span><span class="tile-title">Run AI Scout</span><span class="tile-sub">Let Claude pick the best value on the slate</span></button>
+                <button class="action-tile" onclick="showView('targets')"><span class="tile-icon">🎯</span><span class="tile-title">10x · 20x · 50x Targets</span><span class="tile-sub">The best-chance slip for each target, from major leagues, with AI analysis</span></button>
+                <button class="action-tile" onclick="document.getElementById('targetAnalysisCode').focus()"><span class="tile-icon">🔍</span><span class="tile-title">Analyze a Share Code</span><span class="tile-sub">Paste a SportyBet code for an AI risk report</span></button>
             </div>
         </section>
 
-        <section id="resultsScreen" class="results-screen hidden">
+        <section id="resultsScreen" class="results-screen view-pane hidden">
+            <!-- Existing Results Screen Content -->
             <div class="dashboard-grid layout-v3">
-                <!-- ROW 1: FULL WIDTH DETAILED REPORT -->
+                <!-- RECOMMENDED SLIP: the thing to act on -->
+                <div class="card rec-card full-row" id="recommendedCard">
+                    <div class="card-header">
+                        <h2>Recommended Slip <span id="recCount" class="muted"></span></h2>
+                        <span id="recModel" class="model-badge">-</span>
+                    </div>
+                    <div class="rec-code-row">
+                        <div class="rec-code-box">
+                            <span class="stat-label">New share code</span>
+                            <span id="recShareCode" class="rec-code">------</span>
+                            <span id="recCodeNote" class="muted"></span>
+                        </div>
+                        <div class="rec-stats">
+                            <div><span class="stat-label">Legs</span><span id="recLegs" class="stat-value">-</span></div>
+                            <div><span class="stat-label">Total odds</span><span id="recOdds" class="stat-value accent">-</span></div>
+                            <div><span class="stat-label">Win chance</span><span id="recWin" class="stat-value">-</span></div>
+                        </div>
+                        <div class="rec-actions">
+                            <button id="recOpenBtn" class="book-btn">Open on SportyBet</button>
+                            <button id="recCopyBtn" class="primary-btn mini-btn">📋 Copy code</button>
+                            <button id="recRebookBtn" class="text-btn" title="Create a fresh share code with current odds">⟳ Re-book</button>
+                        </div>
+                    </div>
+                    <p id="recVerdict" class="scout-overview"></p>
+                    <div id="recLegList" class="rec-legs"></div>
+                    <details id="recSkipped" class="target-alts hidden">
+                        <summary></summary>
+                        <div id="recSkippedList" class="rec-legs"></div>
+                    </details>
+                </div>
+
+                <!-- DETAILED REPORT -->
                 <div class="card report-card full-row">
                     <div class="card-header">
                         <h3>Detailed AI Analysis Report</h3>
-                        <span class="model-badge">Gemini 2.5 Flash</span>
+                        <span class="model-badge">Claude</span>
                     </div>
-                    <div id="riskReportContent" class="markdown-content">
-                        <!-- Content injected here -->
-                    </div>
+                    <div id="riskReportContent" class="markdown-content"></div>
                 </div>
 
-                <!-- ROW 2: 50% SUMMARY (LEFT) & 50% TABBED PICKS (RIGHT) -->
-                
-                <!-- Left: Analysis Summary -->
-                <div class="card summary-card half-row">
-                    <h3>Analysis Summary</h3>
+                <!-- SUMMARY -->
+                <div class="card summary-card full-row">
+                    <h3>Original Slip</h3>
                     <div class="stats-grid">
                         <div class="stat-item">
                             <span class="stat-label">Share Code</span>
@@ -96,77 +283,370 @@
                             <span id="resMatchCount" class="stat-value">-</span>
                         </div>
                     </div>
-
-                    <!-- Nested Risk Assessment -->
                     <div class="nested-section">
                         <h4>Risk Assessment</h4>
                         <div id="riskLevelContainer" class="risk-meter">
                             <div class="meter-track">
                                 <div id="riskMeterFill" class="meter-fill"></div>
                             </div>
-                            <div class="meter-labels">
-                                <span>Low</span>
-                                <span>Med</span>
-                                <span>High</span>
-                            </div>
+                            <div class="meter-labels"><span>Low</span><span>Med</span><span>High</span></div>
                         </div>
                     </div>
-
-                    <!-- Nested Match Breakdown -->
                     <div class="nested-section">
-                        <h4>Match Breakdown</h4>
+                        <h4>All Selections</h4>
                         <div class="table-container mini-table">
-                            <table id="matchesTable">
+                            <table>
                                 <thead>
                                     <tr>
                                         <th>Match</th>
                                         <th>Pick</th>
                                         <th>Odds</th>
+                                        <th>Verdict</th>
                                     </tr>
                                 </thead>
-                                <tbody id="matchesBody">
-                                    <!-- Content injected here -->
-                                </tbody>
+                                <tbody id="matchesBody"></tbody>
                             </table>
                         </div>
                     </div>
                 </div>
+                <div id="aiSuggestion" class="hidden"></div>
+            </div>
+        </section>
 
-                <!-- Right: Tabbed Picks Area -->
-                <div class="card tabs-card half-row">
-                    <div class="tabs-header">
-                        <button class="tab-btn active" data-tab="local-picks">AI Recommendations</button>
-                        <button class="tab-btn" data-tab="global-picks">Top AI Picks of Day</button>
+        <!-- TARGETS VIEW -->
+        <section id="targetsView" class="view-pane hidden">
+            <div class="view-header high-end-header">
+                <div class="header-left">
+                    <div class="header-title-box">
+                        <span class="header-icon">🎯</span>
+                        <div class="header-text">
+                            <h2>Target Slips</h2>
+                            <p>One slip per target with the best chance of landing, built only from major-league games. Ask the AI to analyze every leg before you book.</p>
+                        </div>
                     </div>
-
-                    <div class="tabs-content">
-                        <!-- Content 1: Local Recommendations -->
-                        <div id="local-picks" class="tab-pane active">
-                            <div id="aiSuggestion" class="suggestion-list">
-                                Loading picks...
+                </div>
+                <div class="header-right">
+                    <div class="filter-bar premium-glass">
+                        <div class="filter-group">
+                            <label><span class="label-icon">⚡</span> Period</label>
+                            <div class="quick-filters" id="targetRangeChips">
+                                <button class="chip-btn" data-range="today">Today</button>
+                                <button class="chip-btn" data-range="tomorrow">Tomorrow</button>
+                                <button class="chip-btn active" data-range="week">7 Days</button>
+                                <button class="chip-btn" data-range="2weeks">14 Days</button>
                             </div>
                         </div>
-
-                        <!-- Content 2: Global Picks -->
-                        <div id="global-picks" class="tab-pane">
-                            <div class="card-header mini-header">
-                                <button id="refreshGlobalPicks" class="text-btn">Refresh Global List</button>
-                            </div>
-                            <div id="globalPicksContainer" class="global-picks-grid">
-                                <p class="empty-state">Loading latest picks...</p>
-                            </div>
+                        <div class="filter-group">
+                            <label>&nbsp;</label>
+                            <label class="toggle"><input type="checkbox" id="targetMajorOnly" checked> Major leagues only</label>
+                        </div>
+                        <div class="filter-actions">
+                            <button id="targetsRefreshBtn" class="primary-btn mini-btn accent-glow">Rebuild Targets</button>
                         </div>
                     </div>
                 </div>
             </div>
+            <p id="targetsMeta" class="fixtures-status"></p>
+            <div id="targetsGrid" class="targets-grid">
+                <div class="target-card skeleton"></div><div class="target-card skeleton"></div><div class="target-card skeleton"></div>
+            </div>
         </section>
+
+        <!-- TOP PICKS VIEW (Unified Two-Column) -->
+        <section id="picksView" class="view-pane hidden">
+            <div class="view-header high-end-header">
+                <div class="header-left">
+                    <div class="header-title-box">
+                        <span class="header-icon">🚀</span>
+                        <div class="header-text">
+                            <h2>AI Top Picks</h2>
+                            <p>Selections chosen by the AI scout and from analyzed share codes, with the reasoning behind each one.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <div class="filter-bar premium-glass">
+                        <div class="filter-group">
+                            <label><span class="label-icon">⚡</span> Quick Ranges</label>
+                            <div class="quick-filters">
+                                <button class="chip-btn" onclick="setDateRange('today')"><span class="chip-icon">📅</span> Today</button>
+                                <button class="chip-btn" onclick="setDateRange('tomorrow')"><span class="chip-icon">🌅</span> Tomorrow</button>
+                                <button class="chip-btn" onclick="setDateRange('week')"><span class="chip-icon">🗓️</span> This Week</button>
+                            </div>
+                        </div>
+                        <div class="filter-divider"></div>
+                        <div class="filter-group">
+                            <label><span class="label-icon">🔍</span> Custom Window</label>
+                            <div class="date-range-inputs">
+                                <input type="date" id="picksStartDate" title="Start Date">
+                                <span class="range-sep">to</span>
+                                <input type="date" id="picksEndDate" title="End Date">
+                            </div>
+                        </div>
+                        <div class="filter-actions">
+                            <button id="clearDatesBtn" class="text-btn" title="Clear dates">Clear</button>
+                            <button id="refreshGlobalPicks" class="primary-btn mini-btn accent-glow">Refresh</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-grid single" id="picksLayout">
+                <div class="card full-row">
+                    <div class="card-header">
+                        <h2>AI Picks</h2>
+                        <span id="globalPicksMeta" class="model-badge">-</span>
+                    </div>
+                    <div id="globalPicksContainer" class="global-picks-grid">
+                        <p class="empty-state">Loading latest AI picks...</p>
+                    </div>
+                </div>
+                <div class="card full-row hidden-logged-out hidden" id="personalPicksCard">
+                    <div class="card-header">
+                        <h2>Your Picks</h2>
+                        <span class="muted">Selections you discovered or scouted while logged in</span>
+                    </div>
+                    <div id="myTopPicksContainer" class="global-picks-grid">
+                        <p class="empty-state">No personal picks matched yet.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- GAMES VIEW -->
+        <section id="todayView" class="view-pane hidden">
+            <div class="view-header high-end-header">
+                <div class="header-left">
+                    <div class="header-title-box">
+                        <span class="header-icon">📅</span>
+                        <div class="header-text">
+                            <h2>Games</h2>
+                            <p>Every football fixture on SportyBet with its full market catalogue. Click a game to open its markets, or let the AI scout the period.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <div class="filter-bar premium-glass">
+                        <div class="filter-group">
+                            <label><span class="label-icon">⚡</span> Period</label>
+                            <div class="quick-filters" id="rangeChips">
+                                <button class="chip-btn active" data-range="today">Today</button>
+                                <button class="chip-btn" data-range="tomorrow">Tomorrow</button>
+                                <button class="chip-btn" data-range="week">7 Days</button>
+                                <button class="chip-btn" data-range="2weeks">14 Days</button>
+                                <button class="chip-btn" data-range="month">30 Days</button>
+                            </div>
+                        </div>
+                        <div class="filter-divider"></div>
+                        <div class="filter-group">
+                            <label><span class="label-icon">🔍</span> Custom</label>
+                            <div class="date-range-inputs">
+                                <input type="date" id="gamesFrom" title="From">
+                                <span class="range-sep">to</span>
+                                <input type="date" id="gamesTo" title="To">
+                            </div>
+                        </div>
+                        <div class="filter-group">
+                            <label><span class="label-icon">🔎</span> Search</label>
+                            <input type="search" id="todayFilter" class="today-filter" placeholder="Team or league...">
+                        </div>
+                        <div class="filter-group">
+                            <label>&nbsp;</label>
+                            <label class="toggle"><input type="checkbox" id="majorOnly" checked> Major leagues only</label>
+                            <label class="toggle"><input type="checkbox" id="hideStarted" checked> Hide started games</label>
+                        </div>
+                        <div class="filter-actions">
+                            <button id="updateDataBtn" class="primary-btn mini-btn" title="Fetch the latest fixtures, odds and markets from SportyBet">⟳ Update Data</button>
+                            <button id="scanTodayBtn" class="primary-btn mini-btn accent-glow">🤖 AI Scout</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="scoutResults" class="card full-row hidden">
+                <div class="card-header">
+                    <h2>AI Scout Picks <span id="scoutRangeLabel" class="muted"></span></h2>
+                    <span id="scoutMeta" class="model-badge">-</span>
+                </div>
+                <p id="scoutOverview" class="scout-overview"></p>
+                <div id="scoutPicksContainer" class="global-picks-grid"></div>
+                <div class="scout-actions">
+                    <button id="bookScoutBtn" class="book-btn bulk-btn">Book All Scout Picks</button>
+                    <button id="rescanBtn" class="text-btn">Re-run with fresh AI</button>
+                    <button class="text-btn" onclick="showView('generator')">Build slips from these →</button>
+                </div>
+            </div>
+
+            <div class="card full-row">
+                <div class="card-header">
+                    <h2>Fixtures</h2>
+                    <span id="todayCount" class="model-badge">Loading…</span>
+                </div>
+                <p id="fixturesStatus" class="fixtures-status"></p>
+                <div id="todayGamesContainer" class="today-list">
+                    <p class="empty-state">Loading fixtures...</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SLIPS VIEW -->
+        <section id="generatorView" class="view-pane hidden">
+            <div class="view-header high-end-header">
+                <div class="header-left">
+                    <div class="header-title-box">
+                        <span class="header-icon">🧾</span>
+                        <div class="header-text">
+                            <h2>Slips</h2>
+                            <p>Ready-made accumulators built from every stored game and market, each with its real chance of landing.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <div class="filter-bar premium-glass">
+                        <div class="filter-group">
+                            <label><span class="label-icon">⚡</span> Period</label>
+                            <div class="quick-filters" id="slipRangeChips">
+                                <button class="chip-btn" data-range="today">Today</button>
+                                <button class="chip-btn" data-range="tomorrow">Tomorrow</button>
+                                <button class="chip-btn active" data-range="week">7 Days</button>
+                                <button class="chip-btn" data-range="2weeks">14 Days</button>
+                                <button class="chip-btn" data-range="month">30 Days</button>
+                            </div>
+                        </div>
+                        <div class="filter-divider"></div>
+                        <div class="filter-group">
+                            <label><span class="label-icon">🎯</span> Target odds (optional)</label>
+                            <div class="custom-input-wrap">
+                                <input type="number" id="customTargetOdds" placeholder="e.g. 10" step="0.5" min="1.2">
+                                <div class="preset-group compact">
+                                    <button class="preset-btn" onclick="setTargetOdds(5)">5x</button>
+                                    <button class="preset-btn" onclick="setTargetOdds(10)">10x</button>
+                                    <button class="preset-btn" onclick="setTargetOdds(20)">20x</button>
+                                    <button class="preset-btn" onclick="setTargetOdds(50)">50x</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="filter-group">
+                            <label><span class="label-icon">↕️</span> Sort</label>
+                            <select id="slipSort" class="today-filter">
+                                <option value="prob">Win chance</option>
+                                <option value="odds">Total odds</option>
+                                <option value="value">Value</option>
+                                <option value="legs">Fewest legs</option>
+                            </select>
+                        </div>
+                        <div class="filter-actions">
+                            <button id="generateSlipBtn" class="primary-btn mini-btn accent-glow">Generate Slips</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card full-row">
+                <div class="card-header">
+                    <h2>Generated Slips</h2>
+                    <span id="slipsMeta" class="model-badge">-</span>
+                </div>
+                <p id="slipsNote" class="fixtures-status">Win chance is the product of the bookmaker's own probability for each leg. It is an honest estimate, not a promise.</p>
+                <div id="slipsGrid" class="slips-grid">
+                    <p class="empty-state">Pick a period and click "Generate Slips".</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- HISTORY VIEW -->
+        <section id="historyView" class="view-pane hidden">
+            <div class="card full-row">
+                <div class="card-header spacing-header">
+                    <h2>Analyze History</h2>
+                </div>
+                <div id="userHistoryContainer" class="history-list">
+                    <p class="empty-state">Your analysis history will appear here.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ADMIN VIEW -->
+        <section id="adminView" class="view-pane hidden">
+            <div class="view-header high-end-header">
+                <div class="header-left">
+                    <div class="header-title-box">
+                        <span class="header-icon">⚙️</span>
+                        <div class="header-text">
+                            <h2>Admin Console</h2>
+                            <p>System health, configuration, users and scout history.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <div class="filter-actions">
+                        <button id="adminRefreshFixturesBtn" class="primary-btn mini-btn">⟳ Update Data Now</button>
+                        <button id="adminReloadBtn" class="icon-btn mini-btn" title="Reload admin data">↻</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card full-row">
+                <div class="card-header"><h2>System</h2><span id="adminAiBadge" class="model-badge">-</span></div>
+                <div class="admin-stats-grid" id="adminStatsGrid"></div>
+                <p id="adminRefreshStatus" class="fixtures-status"></p>
+            </div>
+
+            <div class="card full-row">
+                <div class="card-header">
+                    <h2>Configuration</h2>
+                    <div class="scout-actions" style="margin:0">
+                        <button id="adminSaveSettingsBtn" class="primary-btn mini-btn">Save Changes</button>
+                        <button id="adminResetSettingsBtn" class="text-btn">Reset all to defaults</button>
+                    </div>
+                </div>
+                <p id="adminSettingsMsg" class="fixtures-status"></p>
+                <div id="adminSettingsForm" class="settings-form"></div>
+            </div>
+
+            <div class="dashboard-grid layout-v2">
+                <div class="card half-row">
+                    <div class="card-header"><h2>Users</h2><span id="adminUserCount" class="model-badge">-</span></div>
+                    <div class="user-table-container">
+                        <table>
+                            <thead>
+                                <tr><th>User</th><th>Status</th><th>Activity</th><th>Actions</th></tr>
+                            </thead>
+                            <tbody id="adminUserList"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card half-row">
+                    <div class="card-header"><h2>Recent AI Scans</h2></div>
+                    <div id="adminScanList" class="history-list"></div>
+                </div>
+            </div>
+        </section>
+        <footer class="app-footer">
+            <div class="footer-container">
+                <div class="footer-left">
+                    <p>&copy; 2026 AI-SportBet Analyst Intelligence. All rights reserved.</p>
+                </div>
+                <div class="footer-center">
+                    <p>Developed by <a href="https://github.com/Ennyolajide" target="_blank"
+                            rel="noopener noreferrer">Olajide Eniseyin</a></p>
+                </div>
+                <div class="footer-right">
+                    <div class="social-links">
+                        <a href="https://github.com/Ennyolajide" target="_blank">GitHub</a>
+                        <a href="#">X (Twitter)</a>
+                    </div>
+                </div>
+            </div>
+        </footer>
     </main>
 
     <div id="loader" class="loader-overlay hidden">
         <div class="spinner"></div>
-        <p>Consulting Gemini 2.5 Flash...</p>
+        <p id="loaderText">Consulting AI-SportBet Analyst...</p>
     </div>
 
     <script src="app.js"></script>
 </body>
+
 </html>
