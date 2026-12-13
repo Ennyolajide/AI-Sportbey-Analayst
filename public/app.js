@@ -462,13 +462,14 @@ document.addEventListener('DOMContentLoaded', () => {
         runAnalysis();
     };
 
+    const dateChips = () => document.querySelectorAll('#picksView .quick-filters .chip-btn');
     picksStartDate.addEventListener('change', () => {
-        document.querySelectorAll('.chip-btn').forEach(btn => btn.classList.remove('active'));
+        dateChips().forEach(btn => btn.classList.remove('active'));
         fetchGlobalPicks();
         fetchUserHistory();
     });
     picksEndDate.addEventListener('change', () => {
-        document.querySelectorAll('.chip-btn').forEach(btn => btn.classList.remove('active'));
+        dateChips().forEach(btn => btn.classList.remove('active'));
         fetchGlobalPicks();
         fetchUserHistory();
     });
@@ -498,7 +499,7 @@ document.addEventListener('DOMContentLoaded', () => {
         picksEndDate.value = end;
         
         // Update chip active states
-        document.querySelectorAll('.chip-btn').forEach(btn => {
+        dateChips().forEach(btn => {
             btn.classList.toggle('active', btn.getAttribute('onclick')?.includes(`'${range}'`));
         });
 
@@ -509,17 +510,81 @@ document.addEventListener('DOMContentLoaded', () => {
     clearDatesBtn?.addEventListener('click', () => {
         picksStartDate.value = '';
         picksEndDate.value = '';
-        document.querySelectorAll('.chip-btn').forEach(btn => btn.classList.remove('active'));
+        dateChips().forEach(btn => btn.classList.remove('active'));
         fetchGlobalPicks();
         fetchUserHistory();
     });
 
 
+    // ---- Pick filters (risk level + win-chance band). Applied to AI picks and Your Picks. ----
+    const PICK_FILTER_KEY = 'pickFilters.v1';
+    const pickFilter = { risks: [], minProb: 0, maxProb: 100 };
+    try { Object.assign(pickFilter, JSON.parse(localStorage.getItem(PICK_FILTER_KEY) || '{}')); } catch (_) { /* ignore */ }
+    if (!Array.isArray(pickFilter.risks)) pickFilter.risks = [];
+    const savePickFilter = () => localStorage.setItem(PICK_FILTER_KEY, JSON.stringify(pickFilter));
+    // Picks without an AI risk rating get one from the bookmaker probability so the filter never hides them silently.
+    const pickRisk = (p) => {
+        if (p.riskLevel) { const r = String(p.riskLevel).toLowerCase(); return r.includes('high') ? 'high' : r.includes('low') ? 'low' : 'medium'; }
+        return p.probability >= 0.7 ? 'low' : p.probability >= 0.5 ? 'medium' : 'high';
+    };
+    const pickFilterActive = () => pickFilter.risks.length > 0 || pickFilter.minProb > 0 || pickFilter.maxProb < 100;
+    const applyPickFilter = (picks) => picks.filter(p => {
+        const pct = (p.probability || 0) * 100;
+        if (pickFilter.risks.length && !pickFilter.risks.includes(pickRisk(p))) return false;
+        return pct >= pickFilter.minProb - 1e-9 && pct <= pickFilter.maxProb + 1e-9;
+    });
+    const filterEmptyHtml = (what) => `<p class="empty-state">No ${what} match the current filters. <a href="#" onclick="resetPickFilters(); return false;">Reset filters</a></p>`;
+    const syncPickFilterUi = () => {
+        document.querySelectorAll('#riskChips .chip-btn').forEach(b => {
+            const r = b.dataset.risk;
+            b.classList.toggle('active', r === 'all' ? pickFilter.risks.length === 0 : pickFilter.risks.includes(r));
+        });
+        const presets = [...document.querySelectorAll('#probChips .chip-btn')];
+        const presetHit = pickFilter.maxProb >= 100 && presets.some(b => Number(b.dataset.prob) === pickFilter.minProb);
+        presets.forEach(b => b.classList.toggle('active', presetHit && Number(b.dataset.prob) === pickFilter.minProb));
+        const minEl = document.getElementById('probMin'), maxEl = document.getElementById('probMax');
+        if (minEl && document.activeElement !== minEl) minEl.value = pickFilter.minProb > 0 ? pickFilter.minProb : '';
+        if (maxEl && document.activeElement !== maxEl) maxEl.value = pickFilter.maxProb < 100 ? pickFilter.maxProb : '';
+        document.getElementById('resetPickFilters')?.classList.toggle('hidden', !pickFilterActive());
+    };
+    const describePickFilter = (shown, total) => {
+        const parts = [];
+        if (pickFilter.risks.length) parts.push(pickFilter.risks.map(r => r[0].toUpperCase() + r.slice(1)).join('/') + ' risk');
+        if (pickFilter.minProb > 0 && pickFilter.maxProb < 100) parts.push(`${pickFilter.minProb}–${pickFilter.maxProb}%`);
+        else if (pickFilter.minProb > 0) parts.push(`${pickFilter.minProb}%+`);
+        else if (pickFilter.maxProb < 100) parts.push(`up to ${pickFilter.maxProb}%`);
+        const el = document.getElementById('pickFilterSummary');
+        if (el) el.textContent = parts.length ? `${shown} of ${total} picks · ${parts.join(' · ')}` : `${total} picks · no filters`;
+    };
+    const rerenderPicks = () => { savePickFilter(); syncPickFilterUi(); renderGlobalPicks(globalPicks); renderMyTopPicks(personalPicks); };
+    window.resetPickFilters = () => { pickFilter.risks = []; pickFilter.minProb = 0; pickFilter.maxProb = 100; rerenderPicks(); };
+    document.getElementById('riskChips')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.chip-btn'); if (!btn) return;
+        const r = btn.dataset.risk;
+        if (r === 'all') pickFilter.risks = [];
+        else pickFilter.risks = pickFilter.risks.includes(r) ? pickFilter.risks.filter(x => x !== r) : [...pickFilter.risks, r];
+        rerenderPicks();
+    });
+    document.getElementById('probChips')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.chip-btn'); if (!btn) return;
+        pickFilter.minProb = Number(btn.dataset.prob) || 0; pickFilter.maxProb = 100;
+        rerenderPicks();
+    });
+    const clampPct = (v, dflt) => { const n = Number(v); return v === '' || !Number.isFinite(n) ? dflt : Math.min(100, Math.max(0, n)); };
+    document.getElementById('probMin')?.addEventListener('input', (e) => { pickFilter.minProb = clampPct(e.target.value, 0); if (pickFilter.maxProb < pickFilter.minProb) pickFilter.maxProb = 100; rerenderPicks(); });
+    document.getElementById('probMax')?.addEventListener('input', (e) => { pickFilter.maxProb = clampPct(e.target.value, 100); if (pickFilter.minProb > pickFilter.maxProb) pickFilter.minProb = 0; rerenderPicks(); });
+    document.getElementById('resetPickFilters')?.addEventListener('click', () => window.resetPickFilters());
+    let visibleGlobalPicks = [], visiblePersonalPicks = [];
+    syncPickFilterUi();
+
     // Shared pick card used by AI picks, personal picks and the scout panel.
     const fmtWhen = (t) => { const d = new Date(t); return `${d.toLocaleDateString([], { weekday: 'short', day: '2-digit', month: 'short' })} · ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`; };
     const pickCardHtml = (p, { removable = null } = {}) => {
         const eventId = p.eventId || p.id;
-        const risk = p.riskLevel ? `<span class="risk-tag risk-${String(p.riskLevel).toLowerCase().replace(/\s+/g, '')}">${p.riskLevel}</span>` : '';
+        const rk = pickRisk(p);
+        const risk = p.riskLevel
+            ? `<span class="risk-tag risk-${rk}">${p.riskLevel}</span>`
+            : `<span class="risk-tag risk-${rk} derived" title="Estimated from the bookmaker probability">${rk[0].toUpperCase() + rk.slice(1)}</span>`;
         return `
             <div class="pick-card ${p.source === 'scan' ? 'ai' : ''}">
                 <div class="pick-top">
@@ -553,7 +618,9 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         const now = Date.now();
-        const futurePicks = picks.filter(p => p.startTime > now);
+        const futurePicks = applyPickFilter(picks.filter(p => p.startTime > now));
+        visiblePersonalPicks = futurePicks;
+        if (futurePicks.length === 0) { container.innerHTML = filterEmptyHtml('personal picks'); return; }
         const bookAllBtn = `<button class="book-btn bulk-btn" onclick="bookAllPersonalPicks()">Book All Your Picks (${futurePicks.length})</button>`;
         container.innerHTML = bookAllBtn + futurePicks.map(p => pickCardHtml(p, { removable: 'personal' })).join('');
     };
@@ -563,12 +630,16 @@ document.addEventListener('DOMContentLoaded', () => {
         const container = document.getElementById('globalPicksContainer');
         const meta = document.getElementById('globalPicksMeta');
         const now = Date.now();
-        const futurePicks = picks.filter(p => p.startTime > now);
-        if (meta) meta.textContent = `${futurePicks.length} live · ${futurePicks.filter(p => p.source === 'scan').length} from AI scout`;
-        if (futurePicks.length === 0) {
+        const livePicks = picks.filter(p => p.startTime > now);
+        const futurePicks = applyPickFilter(livePicks);
+        visibleGlobalPicks = futurePicks;
+        describePickFilter(futurePicks.length, livePicks.length);
+        if (meta) meta.textContent = `${futurePicks.length} shown · ${livePicks.length} live · ${livePicks.filter(p => p.source === 'scan').length} from AI scout`;
+        if (livePicks.length === 0) {
             container.innerHTML = '<p class="empty-state">No picks yet. Open Games and press "AI Scout" to let Claude pick the best value, or analyze a share code.</p>';
             return;
         }
+        if (futurePicks.length === 0) { container.innerHTML = filterEmptyHtml('AI picks'); return; }
         const bookAllBtn = `<button class="book-btn bulk-btn" onclick="bookAllPicks()">Book All AI Picks (${futurePicks.length})</button>`;
         container.innerHTML = bookAllBtn + futurePicks.map(p => pickCardHtml(p, { removable: 'global' })).join('');
     };
@@ -958,8 +1029,8 @@ document.addEventListener('DOMContentLoaded', () => {
         bookingModal.classList.remove('hidden');
     };
 
-    window.bookAllPicks = () => bookPickList(globalPicks, 'AI picks');
-    window.bookAllPersonalPicks = () => bookPickList(personalPicks, 'personal picks');
+    window.bookAllPicks = () => bookPickList(visibleGlobalPicks, 'AI picks');
+    window.bookAllPersonalPicks = () => bookPickList(visiblePersonalPicks, 'personal picks');
 
     // --- ODDS GENERATOR LOGIC ---
     window.setTargetOdds = (odds) => {

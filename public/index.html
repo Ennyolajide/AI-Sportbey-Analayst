@@ -391,6 +391,40 @@
                 </div>
             </div>
 
+            <div class="pick-filters premium-glass" id="pickFilters">
+                <div class="pf-group">
+                    <span class="pf-label">Risk</span>
+                    <div class="pf-chips" id="riskChips">
+                        <button class="chip-btn active" data-risk="all">All</button>
+                        <button class="chip-btn pf-low" data-risk="low">Low</button>
+                        <button class="chip-btn pf-medium" data-risk="medium">Medium</button>
+                        <button class="chip-btn pf-high" data-risk="high">High</button>
+                    </div>
+                </div>
+                <div class="pf-divider"></div>
+                <div class="pf-group">
+                    <span class="pf-label">Win chance</span>
+                    <div class="pf-chips" id="probChips">
+                        <button class="chip-btn active" data-prob="0">Any</button>
+                        <button class="chip-btn" data-prob="50">50%+</button>
+                        <button class="chip-btn" data-prob="60">60%+</button>
+                        <button class="chip-btn" data-prob="70">70%+</button>
+                        <button class="chip-btn" data-prob="80">80%+</button>
+                        <button class="chip-btn" data-prob="90">90%+</button>
+                    </div>
+                    <div class="pf-range">
+                        <input type="number" id="probMin" min="0" max="100" step="1" placeholder="min" title="Minimum win chance (%)">
+                        <span class="range-sep">to</span>
+                        <input type="number" id="probMax" min="0" max="100" step="1" placeholder="max" title="Maximum win chance (%)">
+                        <span class="pf-unit">%</span>
+                    </div>
+                </div>
+                <div class="pf-group pf-tail">
+                    <span id="pickFilterSummary" class="muted"></span>
+                    <button id="resetPickFilters" class="text-btn hidden">Reset filters</button>
+                </div>
+            </div>
+
             <div class="dashboard-grid single" id="picksLayout">
                 <div class="card full-row">
                     <div class="card-header">
